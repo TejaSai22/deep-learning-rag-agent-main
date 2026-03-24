@@ -12,30 +12,29 @@
 
 ## Architecture Diagram
 
-```text
-    [Corpus PDFs/MDs]  
-           │ (PyPDFLoader, MarkdownHeaderTextSplitter)
-           ▼
-    [Document Chunker] ──(hash check)──> [Duplicate Detection]
-           │                                 │
-           ▼ (Embeddings: huggingface)       │ (skip)
-    [ChromaDB Vector Store] <────────────────┘
-           │
-           ▲
-    [LangGraph State Machine]
-      │
-      ├─► query_rewrite_node (Transforms vague query into dense keywords)
-      │
-      ├─► retrieval_node (Fetches K chunks + checks similarity threshold)
-      │
-      ├─► conditional_edge (Hallucination Guard)
-      │         ├─► (No context found) ─► Safe Fallback (Generation Bypass/Override)
-      │         └─► (Context found) ───► generation_node
-      │
-      └─► generation_node (LLM Context Ingestion & Citation generation) 
-           │
-           ▼
-    [Streamlit Chat UI] (Returns cited response with sources)
+```mermaid
+graph TD
+    subgraph Data Ingestion
+        A[Corpus PDFs/MDs] -->|PyPDFLoader, MarkdownHeaderTextSplitter| B(Document Chunker)
+        B -->|hash check| C{Duplicate Detection}
+        C -->|New text| D[Embeddings: HuggingFace]
+        C -->|Duplicate| E[Skip]
+        D --> F[(ChromaDB Vector Store)]
+    end
+
+    subgraph Agent Pipeline
+        F <--> G[LangGraph State Machine]
+        G --> H(query_rewrite_node)
+        H --> I(retrieval_node)
+        I --> J{Hallucination Guard}
+        J -->|No Context Found| K[Safe Fallback]
+        J -->|Context Found| L(generation_node)
+    end
+
+    subgraph User Interface
+        K --> M[Streamlit UI]
+        L --> M
+    end
 ```
 
 ---
@@ -142,10 +141,12 @@
 - **Framework:** Streamlit
 - **Deployment platform:** Local `.venv` 
 - **Public URL:** *Pending Community Cloud Deployment*
+- **UI Aesthetics:** Premium vibrant animated mesh background with glassmorphism effects (floating glass cards) and fluid interactive animations on buttons and expanders.
+- **Layout:** Side-by-side unequal columns ([1, 2] ratio) for the Document Viewer and Chat Interface to provide a new, clean perspective.
 
 - **Ingestion panel features:** Drag-and-drop file uploader, real-time error traceback Expanders, chunk count analyzer, and Corpus Health topic dashboard.
-- **Document viewer features:** A 600px tall interactive UI displaying styled chunks, categorized by difficulty/topic dynamically from the VectorDB list.
-- **Chat panel features:** Dual-pane design with dynamic Topic/Difficulty dropdown limiters, user/assistant chat history, and dropdown 'Sources' expanders to provide academic citations.
+- **Document viewer features:** A 600px tall interactive UI displaying styled chunks, categorized by difficulty/topic dynamically from the VectorDB list, presented in a floating glass card.
+- **Chat panel features:** Side-by-side design with the document viewer, dynamic Topic/Difficulty dropdown limiters relocated to the sidebar to maximize space, user/assistant chat history with glassmorphic bubbles, and dropdown 'Sources' expanders to provide academic citations.
 - **Session state keys:**
   | Key | Stores |
   |---|---|
@@ -181,6 +182,7 @@
 | Off-topic query | No context found message | Displayed grace fallback | PASS |
 | Duplicate ingestion | Second upload skipped | Upload ignored, no duplicate inserts | PASS |
 | Empty query | Graceful error, no crash | Blocked by UI input guard | PASS |
+| Cross-topic query | Chunks from at least two topics retrieved and synthesised | Synthesised LSTM and RNN chunks perfectly | PASS |
 
 **Critical failures fixed before Hour 3:**
 - Graph `MessagesState` typing inheritance crashed state fetches. We fixed it by using `.get()` dictionary safety rules inside node parameter fetching.

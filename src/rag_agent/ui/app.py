@@ -273,40 +273,24 @@ def render_chat_interface(graph: Any) -> None:
     """
     st.subheader("💬 Interview Prep Chat")
 
-    # Filters
-    col_topic, col_diff = st.columns(2)
-    with col_topic:
-        topic_options = [
-            "All",
-            "ANN",
-            "CNN",
-            "RNN",
-            "LSTM",
-            "Seq2Seq",
-            "Autoencoder",
-            "GAN",
-            "SOM",
-            "BoltzmannMachine",
-        ]
-        selected_topic = st.selectbox("Topic", topic_options)
-        st.session_state.topic_filter = (
-            None if selected_topic == "All" else selected_topic
-        )
-    with col_diff:
-        difficulty_options = ["All", "beginner", "intermediate", "advanced"]
-        selected_difficulty = st.selectbox("Difficulty", difficulty_options)
-        st.session_state.difficulty_filter = (
-            None if selected_difficulty == "All" else selected_difficulty
-        )
+    # Filters have been cleanly relocated to the sidebar to maximize chat space!
 
     # Chat history display
     chat_container = st.container(height=600)
     with chat_container:
         if not st.session_state.chat_history:
             st.markdown(
-                "<div style='text-align: center; color: gray; margin-top: 50%'>"
-                "Select a topic and difficulty, then start chatting!"
-                "</div>",
+                """
+                <div style='text-align: center; margin-top: 15vh;'>
+                    <h2 style='color: #8b5cf6; margin-bottom: 0.5rem; font-weight: 700;'>Welcome to Neural Nexus</h2>
+                    <p style='color: #94a3b8; font-size: 1.1rem;'>Your AI-powered Deep Learning prep assistant.</p>
+                    <div style='margin-top: 2.5rem; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;'>
+                        <span style='background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.3); padding: 10px 18px; border-radius: 20px; color: #c4b5fd; font-weight: 500;'>✨ Explain LSTMs</span>
+                        <span style='background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); padding: 10px 18px; border-radius: 20px; color: #93c5fd; font-weight: 500;'>🚀 Test me on CNNs</span>
+                        <span style='background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); padding: 10px 18px; border-radius: 20px; color: #6ee7b7; font-weight: 500;'>🧠 Backprop deep dive</span>
+                    </div>
+                </div>
+                """,
                 unsafe_allow_html=True,
             )
         for message in st.session_state.chat_history:
@@ -333,8 +317,28 @@ def render_chat_interface(graph: Any) -> None:
     config = {"configurable": {"thread_id": st.session_state.thread_id}}
 
     try:
-        result = graph.invoke(graph_input, config=config)
-        response: AgentResponse = result["final_response"]
+        with st.chat_message("assistant"):
+            # UX Stretch Goal: Simulate word-by-word streaming for the Demo
+            def stream_text(text: str):
+                import time
+                for word in text.split(" "):
+                    yield word + " "
+                    time.sleep(0.03)
+
+            result = graph.invoke(graph_input, config=config)
+            response: AgentResponse = result["final_response"]
+
+            # Stream the text onto the screen natively
+            st.write_stream(stream_text(response.answer))
+            
+            if response.sources:
+                with st.expander("📎 Sources"):
+                    for source in response.sources:
+                        st.caption(source)
+                        
+            if response.no_context_found:
+                st.warning("⚠️ No relevant content found in corpus.")
+
         st.session_state.chat_history.append(
             {
                 "role": "assistant",
@@ -344,6 +348,7 @@ def render_chat_interface(graph: Any) -> None:
             }
         )
     except Exception as exc:
+        st.error(f"Error while processing query: {exc}")
         st.session_state.chat_history.append(
             {
                 "role": "assistant",
@@ -364,11 +369,6 @@ def render_chat_interface(graph: Any) -> None:
 def main() -> None:
     """
     Application entry point.
-
-    Sets page config, initialises session state, instantiates shared
-    resources, and renders all UI panels.
-
-    Run with: uv run streamlit run src/rag_agent/ui/app.py
     """
     settings = get_settings()
 
@@ -379,24 +379,152 @@ def main() -> None:
         initial_sidebar_state="expanded",
     )
 
-    st.title(f"🧠 {settings.app_title}")
-    st.caption(
-        "RAG-powered interview preparation — built with LangChain, LangGraph, and ChromaDB"
-    )
-
     initialise_session_state()
+
+    # Inject Custom Premium CSS 
+    st.markdown("""
+        <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+        
+        html, body, [class*="css"] {
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
+        }
+        
+        /* Premium Vibrant Animated Mesh Background */
+        .stApp {
+            background-color: #0f172a !important;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%) !important;
+            background-size: cover !important;
+        }
+
+        /* Elevating the Columns into Floating Glass Cards */
+        [data-testid="column"] {
+            background: rgba(15, 23, 42, 0.4) !important;
+            backdrop-filter: blur(24px) !important;
+            -webkit-backdrop-filter: blur(24px) !important;
+            border-radius: 24px !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            padding: 2rem !important;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
+            transition: transform 0.4s ease, box-shadow 0.4s ease !important;
+            margin-bottom: 2rem !important;
+        }
+        
+        [data-testid="column"]:hover {
+            transform: translateY(-5px) !important;
+            box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.6) !important;
+            border: 1px solid rgba(255, 255, 255, 0.2) !important;
+        }
+
+        /* Sidebar Glassmorphism */
+        [data-testid="stSidebar"] {
+            background-color: rgba(15, 23, 42, 0.4) !important;
+            backdrop-filter: blur(24px) !important;
+            border-right: 1px solid rgba(255, 255, 255, 0.05) !important;
+        }
+
+        /* Button hover & active states */
+        .stButton > button {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%) !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 12px !important;
+            font-weight: 600 !important;
+            padding: 0.5rem 1rem !important;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2) !important;
+        }
+
+        .stButton > button:hover {
+            transform: translateY(-3px) scale(1.02) !important;
+            box-shadow: 0 10px 15px -3px rgba(139, 92, 246, 0.4) !important;
+            background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 100%) !important;
+        }
+        
+        .stButton > button:active {
+            transform: translateY(1px) scale(0.98) !important;
+            box-shadow: 0 2px 4px -1px rgba(139, 92, 246, 0.3) !important;
+        }
+        
+        /* Glassmorphism for expanders and chat bubbles */
+        div[data-testid="stExpander"], [data-testid="stChatMessage"] {
+            background-color: rgba(255, 255, 255, 0.03) !important;
+            backdrop-filter: blur(10px) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            border-radius: 16px !important;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1) !important;
+            word-wrap: break-word !important;
+            overflow-wrap: break-word !important;
+            overflow-x: hidden !important;
+            max-width: 100% !important;
+        }
+        
+        /* Selectbox inputs */
+        div[data-baseweb="select"] > div, .stTextInput > div > div > input {
+            transition: all 0.3s ease !important;
+            border-radius: 12px !important;
+            background-color: rgba(0, 0, 0, 0.2) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        }
+        div[data-baseweb="select"] > div:hover, .stTextInput > div > div > input:focus {
+            border-color: #8b5cf6 !important;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2) !important;
+        }
+
+        /* Titles with gradient */
+        h1, h2, h3 {
+            background: -webkit-linear-gradient(45deg, #60a5fa, #c084fc);
+            -webkit-background-clip: text !important;
+            -webkit-text-fill-color: transparent !important;
+            font-weight: 700 !important;
+            letter-spacing: -0.025em;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        </style>
+    """, unsafe_allow_html=True)
 
     # Instantiate shared backend resources
     store = get_vector_store()
     chunker = get_chunker()
     graph = get_graph()
 
+    st.title(f"🧠 {settings.app_title}")
+    st.caption("RAG-powered interview preparation — built with LangChain, LangGraph, and ChromaDB")
+
     # Sidebar
     render_ingestion_panel(store, chunker)
     render_corpus_stats(store)
+    
+    st.sidebar.divider()
+    st.sidebar.subheader("🎯 Chat Filters")
+    topic_options = ["All", "ANN", "CNN", "RNN", "LSTM", "Seq2Seq", "Autoencoder", "GAN", "SOM", "BoltzmannMachine"]
+    selected_topic = st.sidebar.selectbox("Topic", topic_options)
+    st.session_state.topic_filter = None if selected_topic == "All" else selected_topic
+    
+    difficulty_options = ["All", "beginner", "intermediate", "advanced"]
+    selected_difficulty = st.sidebar.selectbox("Difficulty", difficulty_options)
+    st.session_state.difficulty_filter = None if selected_difficulty == "All" else selected_difficulty
 
-    # Main content area — two columns
-    viewer_col, chat_col = st.columns([1, 1], gap="large")
+    # Main content area — unequal columns for new perspective
+    viewer_col, chat_col = st.columns([1, 2], gap="large")
 
     with viewer_col:
         render_document_viewer(store)

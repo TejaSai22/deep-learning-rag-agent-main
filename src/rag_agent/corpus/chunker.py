@@ -202,6 +202,7 @@ class DocumentChunker:
             Raw dicts with 'text' and 'page' keys before conversion
             to DocumentChunk objects.
         """
+        import re
         from langchain_text_splitters import RecursiveCharacterTextSplitter
         from langchain_community.document_loaders import PyPDFLoader
 
@@ -214,13 +215,36 @@ class DocumentChunker:
         )
         split_docs = splitter.split_documents(docs)
 
-        return [
-            {
-                "text": doc.page_content,
+        cleaned_chunks = []
+        for doc in split_docs:
+            text = doc.page_content.strip()
+
+            # 1. Remove header/footer artifacts (short chunks)
+            if len(text) < 50:
+                continue
+
+            # 2. Remove equation-only or gibberish chunks (< 40% letters)
+            alpha_ratio = sum(c.isalpha() for c in text) / max(len(text), 1)
+            if alpha_ratio < 0.4:
+                continue
+
+            # 3. Remove reference section chunks
+            # Detect by high density of year citations or bracketed numbers
+            year_citations = len(re.findall(r'\([12][0-9]{3}\)', text))
+            bracket_citations = len(re.findall(r'\[\d+\]', text))
+            if year_citations >= 3 or bracket_citations >= 3:
+                continue
+                
+            # Skip chunks that strongly appear to be just the References header/start
+            if re.search(r'^\s*(References|Bibliography)\s*$', text, re.IGNORECASE | re.MULTILINE) and len(text) < 200:
+                continue
+
+            cleaned_chunks.append({
+                "text": text,
                 "page": doc.metadata.get("page"),
-            }
-            for doc in split_docs
-        ]
+            })
+
+        return cleaned_chunks
 
     def _chunk_markdown(
         self,
