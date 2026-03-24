@@ -1,64 +1,77 @@
-# The Neural Nexus: 5-Minute Demo Script
+# Neural Nexus - RAG Agent Presentation Script
 
-> **Goal**: This is our Part 3 presentation. No slides—just the live app. 
-> We must show: ingestion, duplicate detection, successful query with citations, and the hallucination guard. Each team member presents their piece of the system architecture!
-
----
-
-### Segment 1: Introduction & The Data Layer (1 Minute)
-**Presenter**: Spoorthi (Corpus Architect)
-* **Action:** (*Have the Streamlit UI open and clear of any documents*)
-* **Script:** 
-  "Hello, we are team Neural Nexus. Today we're presenting our Agentic Deep Learning Interview Prep RAG application. I am the Corpus Architect, and my focus was ensuring our models only learn from high-quality, verified academic literature. We ingested both Markdown summaries and major research papers—like the original 1997 LSTM paper by Hochreiter and Schmidhuber. 
-* **Action:** (*Drag and drop the Markdown and PDF files into the File Uploader and click Ingest*)
-* **Script:** "Notice the ingestion on the sidebar. Our chunking strategy uses recursive character splitting for PDFs to maintain sentence context, creating chunk sizes of 512 with a 50-character overlap."
+**Project:** Deep Learning Prep Chatbot
+**Team:** Neural Nexus
+**Members:** 
+- **Spoorthi Haassan Sathyanarayana** (Data Manager / Corpus Architect)
+- **Teja Sai Srinivas Kunisetty** (Backend Engineer / Pipeline Engineer)
+- **Sreyesh Varma Konduru** (UI Designer / UX Lead)
+- **Vikram Batchu** (AI Prompt Engineer)
 
 ---
 
-### Segment 2: Pipeline idempontency & UX (1 Minute)
-**Presenter**: Sreyesh (UX Lead)
-* **Action:** (*Click the 'Ingest Documents' button a second time with the SAME files*)
-* **Script:** 
-  "As the UX Lead, I want a fast, resilient UI. Notice what happens when we try to ingest the same exact files again... it processes instantly. Our Pipeline Engineer built a deterministic MD5 hash for every chunk. ChromaDB recognizes these hashes and immediately skipped the duplicate inserts, protecting our vector space from bloat and preserving the user experience." 
-* **Action:** (*Point to the Document Viewer on the left*)
-* **Script:** "Here in the viewer, you can see how our chunks are loaded with clean metadata tagging difficulty and topic to help students isolate their studies."
+## Slide 1: Introduction & App Design
+**Speaker:** Sreyesh Varma Konduru (UI Designer)
+
+**Sreyesh:** 
+"Hello everyone! We are Team Neural Nexus, and today we're excited to show you our Deep Learning Study Chatbot. Our goal was to build a smart AI assistant that gives highly accurate answers without making things up. 
+
+As the UI Designer, my job was to make the app very easy and fun to use. We built our app using Streamlit. On the left side, you can easily drag and drop your study guides and PDF textbooks into the system. It even shows you a 'health check' so you know exactly what topics the AI has learned!
+
+On the right side is the chat screen. It's not just a basic chat—you can filter answers by topic or difficulty. Best of all, every time the bot answers a question, it shows you exactly which document it got the answer from. This means you can always trust the information.
+
+Next, Spoorthi will explain how we teach the AI all this information."
 
 ---
 
-### Segment 3: The Prompt Engine & Query Execution (1.5 Minutes)
-**Presenter**: Vikram (Prompt Engineer)
-* **Action:** (*Type "What is Backpropagation?" into the chat input and hit enter.*)
-* **Script:** 
-  "As the Prompt Engineer, my responsibility is the AI's reasoning logic. We implemented a 'Query Rewriting Node' in LangGraph behind the scenes. When a user asks a simple question like 'What is Backpropagation?', our agent reformats it using dense, mathematically rich search terms to pull the absolute best vectors from ChromaDB."
-* **Action:** (*Open the 📎 Sources dropdown when the AI answers*)
-* **Script:** 
-  "You'll see the AI generated an excellent, mathematically accurate answer—but equally important, look at the sources. Our system prompt strictly commands the LLM to output exactly where it found the data using the metadata tags, giving the interviewer complete trust in the agent's response."
+## Slide 2: Loading the Documents
+**Speaker:** Spoorthi Haassan Sathyanarayana (Data Manager)
+
+**Spoorthi:**
+"Thank you, Sreyesh. As the Data Manager, my job was to make sure the AI reads our study materials perfectly.
+
+We feed the system different kinds of files, like Markdown notes and dense research PDFs. Big files are too much for the AI to read at once, so we chop them into smaller 'chunks' of about a few sentences each. We make sure these chunks overlap a little bit so sentences don't get cut in half.
+
+A big problem we had to solve was duplicate files. If a user uploads the same PDF twice, it normally clogs up the system. We fixed this by giving every single chunk of text a unique fingerprint. If the system sees a fingerprint it recognizes, it simply ignores it. This keeps our database fast and clean!
+
+Now, Teja will speak on how we search through all this data."
 
 ---
 
-### Segment 4: System Guardrails & QA (1.5 Minutes)
-**Presenter**: Teja (Pipeline Engineer) / Neural Nexus QA Team
-* **Action:** (*Type "How do I bake a chocolate cake?" into the chat box*)
-* **Script:** 
-  "As QA Leads and Pipeline Engineers, our biggest priority was ensuring zero hallucinations. In a senior-level architecture, we don't just rely on the LLM to 'be honest'. We built a deterministic, Python-level Hallucination Guard into our LangGraph routing.
-* **Action:** (*Wait for the 'I was unable to find relevant information' message to appear.*)
-* **Script:**
-  "When the retriever found no chunks exceeding our cosine similarity threshold, the Langgraph state machine bypassed generation entirely and cleanly refused to answer. This proves our pipeline is enterprise-ready and fail-safe. Thank you!"
+## Slide 3: The Search Engine 
+**Speaker:** Teja Sai Srinivas Kunisetty (Backend Engineer)
+
+**Teja:**
+"Thanks, Spoorthi. As the Backend Engineer, my job was to build the pipeline that connects your question to the right answers.
+
+Before we even search the database, our system is smart enough to rewrite your question into strong keywords so it finds better results. It fetches the top 4 best matches for your search.
+
+But our best feature is our 'Hallucination Guard'. AI bots love to make up fake answers when they don't know something. To stop this, our system checks how closely the documents actually match your question. If the match is too low, our code physically blocks the AI from answering, and instead politely tells you it doesn't know the answer. 
+
+This makes our bot extremely reliable. Vikram will now explain how we talk to the AI brain."
 
 ---
 
-## Part 3: QA Interview Questions to Ask the Other Teams!
+## Slide 4: AI Brain & Instructions
+**Speaker:** Vikram Batchu (AI Prompt Engineer)
 
-*(Keep these ready on your phone/screen for the Q&A phase)*
+**Vikram:**
+"Thank you, Teja. As Prompt Engineer, my job was to make sure the AI brain behaves correctly and securely.
 
-**Question 1: The Vector Threshold Test (Cross-Topic)**
-> **Question to ask:** "If a user asks an extremely vague question like '*What is the difference between how memory is handled in an RNN vs a CNN?*' How does your system guarantee that it fetches chunks from *both* topics instead of just returning results for the one it found first?"
-> **Model Answer We Expect:** They should mention their `k` retrieval size being large enough (e.g., k >= 4) and talk about query rewriting or hybrid search ensuring both "RNN state" and "CNN pooling" keywords hit the vector store.
+We give the AI very strict hidden instructions: it is absolutely banned from making up information, and it is only allowed to use the text we give it. 
 
-**Question 2: Idempotency Validation (Pipeline Architecture)**
-> **Question to ask:** "If I accidentally upload the exact same 30-page PDF to your interface three times in a row, what exactly happens in your vector database, and how does your architecture prevent performance degradation?"
-> **Model Answer We Expect:** They need to mention chunk hashing or document unique ID tracking (duplicate detection). If they admit their vector DB just duplicates the chunks 3 times, let the judges notice the flaw!
+We also designed the code so we aren't locked into using just one company's AI. Our system is built so we can easily swap out the brain from ChatGPT to another model with zero extra work for the rest of the team.
 
-**Question 3: Hallucination Guarantee (Prompting vs Logic)**
-> **Question to ask:** "If your vector search completely fails to find any chunks for a question, does your system rely on the LLM's system prompt to say 'I don't know', or do you have a hard-coded programming logic to block the LLM from trying?"
-> **Model Answer We Expect:** The strongest answer is having a hard-coded threshold break (like our LangGraph conditional edge) rather than blindly trusting the LLM Prompt, which is prone to jailbreaking.
+Finally, we track the entire conversation history, so the AI remembers what you were talking about five questions ago and you can have a natural, ongoing chat."
+
+---
+
+## Slide 5: Conclusion & Future Ideas
+**Speaker:** Sreyesh Varma Konduru (or All Team Members)
+
+**Sreyesh (or Team):**
+"To wrap up, when we tested our chatbot, it worked great! It can easily pull answers from different textbooks at the same time and handles tricky questions perfectly without guessing.
+
+If we had more time, we would build a background worker so that when you upload a massive 500-page book, the screen doesn't freeze while it's thinking. We'd also add a secondary check to rank the search results perfectly.
+
+We had a great time building this app and learning how to build smart AI systems. Thank you for your time, and we'd love to take any questions!"
